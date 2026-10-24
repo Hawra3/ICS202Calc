@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>حاسبة ICS202</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Noto+Kufi+Arabic:wght@600;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: single column — language bar, inputs (with quiz helper), final-planner, live total, one card per term (252 highlighted) */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --fg:#14211f; --muted:#5b6b68; --line:#d8e0de;
+  --accent:#0d6b63; --accent-soft:#e1efec; --hl:#b86b00; --hl-soft:#fff3df; --bad:#c0392b; --ok:#1e7d3a;
+  --font-display:"Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1615; --surface:#172120; --fg:#e4ecea; --muted:#94a6a2; --line:#2a3836;
+  --accent:#4fc1b4; --accent-soft:#16302d; --hl:#f0a640; --hl-soft:#2e2414; --bad:#ff7a6b; --ok:#6fd38a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1615; --surface:#172120; --fg:#e4ecea; --muted:#94a6a2; --line:#2a3836;
+  --accent:#4fc1b4; --accent-soft:#16302d; --hl:#f0a640; --hl-soft:#2e2414; --bad:#ff7a6b; --ok:#6fd38a; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding-block:16px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;gap:20px}
+.topbar{display:flex;justify-content:flex-end}
+.lang{font-family:var(--font-body);font-weight:600;font-size:.95rem;cursor:pointer;
+  border:2px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:999px;padding:6px 18px;
+  display:inline-flex;align-items:center;gap:8px}
+.lang:hover{background:var(--accent);color:var(--surface)}
+.lang:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header h1{font-family:var(--font-display);font-weight:800;font-size:1.9rem;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted)}
+.code{font-family:var(--font-num);color:var(--accent)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px}
+.panel h2{font-family:var(--font-display);font-size:1rem;margin:0;font-weight:600}
+.hint{font-size:.88rem;color:var(--fg);background:var(--accent-soft);border-radius:8px;padding:8px 12px;margin:0}
+.hint b{font-family:var(--font-num)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px}
+.field{display:grid;gap:4px;min-width:0}
+.field label{font-size:.9rem;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.field label .w{font-family:var(--font-num);color:var(--muted);font-size:.8rem;white-space:nowrap}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,5.5em);gap:8px;align-items:center}
+.pair .of{font-size:.82rem;color:var(--muted);white-space:nowrap}
+.pair .outof{background:var(--surface);border-style:dashed}
+.pct{font-size:.78rem;color:var(--muted);font-family:var(--font-num);min-height:1.2em}
+input[type=number],select{font-family:var(--font-num);font-size:1rem;padding:9px 12px;border-radius:8px;
+  border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+input[type=number]{direction:ltr;text-align:start}
+[dir=rtl] input[type=number]{text-align:right}
+input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+input.bad{outline:2px solid var(--bad)}
+input:disabled{opacity:.45}
+.field.span{grid-column:1/-1}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px}
+.part{display:grid;gap:4px;min-width:0}
+.capnote{color:var(--hl);font-family:var(--font-body)}
+.capnote:empty{display:none}
+.plbl{font-size:.82rem;font-weight:500;color:var(--muted)}
+.group-title{grid-column:1/-1;font-size:.8rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:.82rem;cursor:pointer;padding:0;text-decoration:underline;justify-self:start}
+
+/* quiz helper */
+.helper{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);display:grid;gap:10px}
+.helper h3{margin:0;font-size:.95rem;font-weight:600}
+.helper p{margin:0;font-size:.84rem;color:var(--muted)}
+.qrows{display:grid;gap:8px}
+.qrow{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto 1fr auto;gap:8px;align-items:center}
+.qrow .qn{font-size:.85rem;font-weight:500}
+.qrow .of{font-size:.82rem;color:var(--muted)}
+.qrow input{padding:7px 10px;background:var(--surface)}
+.xbtn{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:1rem}
+.xbtn:hover{color:var(--bad);border-color:var(--bad)}
+.hrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.btn{font:inherit;font-weight:600;font-size:.88rem;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--accent);background:var(--surface);color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--surface)}
+.qavg{font-weight:600}
+.qavg span{font-family:var(--font-num)}
+.toast{font-size:.82rem;color:var(--ok)}
+
+/* final planner */
+.planner{margin-top:6px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.check{display:flex;gap:8px;align-items:center;font-weight:500;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.target{display:flex;gap:8px;align-items:center}
+.target select{width:auto;min-width:90px}
+
+.total{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:var(--accent);color:var(--surface);border-radius:12px;padding:14px 18px}
+.total .lbl{font-weight:500}
+.total .num{font-family:var(--font-num);font-size:2rem;font-weight:600;direction:ltr}
+.total .num small{font-size:1rem;opacity:.8}
+.total small{font-size:.85rem;opacity:.85}
+
+.info{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px}
+.info h2{font-family:var(--font-display);font-size:1rem;font-weight:600;margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:8px;padding:8px 12px;display:grid;gap:2px;min-width:0}
+.stat .k{font-size:.78rem;color:var(--muted)}
+.stat .v{font-family:var(--font-num);font-weight:600;font-size:1.15rem;direction:ltr;text-align:start}
+[dir=rtl] .stat .v{text-align:right}
+.stat .s{font-size:.75rem;color:var(--muted)}
+.info p{margin:0;font-size:.9rem;line-height:1.7}
+.info p b{color:var(--accent)}
+.terms{display:grid;gap:12px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+  display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
+.term .name{font-family:var(--font-display);font-weight:600;font-size:1.05rem}
+.term .meta{font-size:.82rem;color:var(--muted);grid-column:1}
+.term .full{grid-column:1/-1}
+.term .grade{grid-row:1/span 2;grid-column:2;font-family:var(--font-num);font-weight:600;font-size:2rem;
+  min-width:96px;text-align:center;direction:ltr;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:6px 10px;line-height:1.2}
+.term .grade.small{font-size:1.15rem}
+.term .grade.need{font-size:2.3rem;min-width:120px;padding:8px 14px}
+.term .grade small{display:block;font-family:var(--font-body);font-size:.72rem;font-weight:500;color:var(--muted);margin-top:2px}
+.term .grade.close{color:var(--hl)}
+.needline{font-size:1rem;color:var(--fg)}
+.needline b{font-family:var(--font-num);font-size:1.3rem;color:var(--accent)}
+.term .grade.yes{color:var(--ok)}
+.term .note{font-size:.88rem;border-radius:8px;padding:8px 12px;margin-top:4px}
+.term.best{border:2px solid var(--hl);background:var(--hl-soft)}
+.term.best .grade{background:var(--surface)}
+.term.best .grade:not(.no):not(.yes){color:var(--hl)}
+.term.best .note{background:var(--surface);color:var(--fg)}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;background:var(--hl);color:var(--surface);border-radius:999px;padding:1px 10px;margin-inline-start:8px;vertical-align:middle}
+.warn{color:var(--muted);font-size:.85rem}
+details{font-size:.85rem;color:var(--muted);grid-column:1/-1}
+details summary{cursor:pointer;width:max-content;max-width:100%}
+.tblwrap{overflow-x:auto}
+details table{border-collapse:collapse;margin-top:6px;font-family:var(--font-num);direction:ltr}
+details th{font-family:var(--font-body);font-weight:500;text-align:left;padding:2px 10px;border-bottom:1px solid var(--line)}
+details td{padding:2px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.est{color:var(--hl)}
+footer{font-size:.8rem;color:var(--muted);display:grid;gap:4px}
+@media (max-width:480px){
+  .term .grade{min-width:76px;font-size:1.6rem}
+  .qrow{grid-template-columns:auto 1fr auto 1fr auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app" dir="rtl" lang="ar">
+  <div class="topbar">
+    <button class="lang" id="langBtn" type="button" aria-label="Switch language">🌐 <span id="langLbl">English</span></button>
+  </div>
+
+  <header>
+    <h1 data-t="title"></h1>
+    <p data-t="subtitle"></p>
+  </header>
+
+  <section class="panel">
+    <h2 data-t="inputsTitle"></h2>
+    <p class="hint" data-t="howTo"></p>
+    <div class="grid">
+      <div class="field"><label for="hw"><span>Homework</span><span class="w" data-t="w5"></span></label>
+        <div class="pair"><input id="hw" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="hw_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="hw_p"></span>
+        <button class="linkbtn" type="button" id="toggle_hw" aria-controls="helper_hw" aria-expanded="false"></button></div>
+      <div class="field"><label for="cw"><span data-t="cwLbl"></span><span class="w" data-t="w20"></span></label>
+        <div class="pair"><input id="cw" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="cw_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="cw_p"></span>
+        <button class="linkbtn" type="button" id="toggle_cw" aria-controls="helper_cw" aria-expanded="false"></button></div>
+
+      <div class="helper" id="helper_hw" hidden></div>
+      <div class="helper" id="helper_cw" hidden></div>
+
+      <div class="field span"><label for="midM"><span>Midterm</span><span class="w" data-t="w25"></span></label>
+        <div class="parts">
+          <div class="part"><span class="plbl" data-t="mcq"></span>
+            <div class="pair"><input id="midM" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="midM_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="75" data-al="outOfAria"></div></div>
+          <div class="part"><span class="plbl" data-t="written"></span>
+            <div class="pair"><input id="midW" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="midW_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="25" data-al="outOfAria"></div></div>
+        </div>
+        <span class="pct" id="mid_p"></span>
+        <span class="pct capnote" id="mid_n" aria-live="polite"></span></div>
+      <div class="field span"><label for="finM"><span>Final</span><span class="w" data-t="w30"></span></label>
+        <div class="parts">
+          <div class="part"><span class="plbl" data-t="mcq"></span>
+            <div class="pair"><input id="finM" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="finM_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="75" data-al="outOfAria"></div></div>
+          <div class="part"><span class="plbl" data-t="written"></span>
+            <div class="pair"><input id="finW" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="finW_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="25" data-al="outOfAria"></div></div>
+        </div>
+        <span class="pct" id="fin_p"></span>
+        <span class="pct capnote" id="fin_n" aria-live="polite"></span>
+        <div class="planner">
+          <label class="check"><input type="checkbox" id="noFinal"><span data-t="noFinal"></span></label>
+          <div class="target" id="targetBox" hidden><label for="target" data-t="targetLbl"></label>
+            <select id="target"></select></div>
+        </div></div>
+
+      <div class="group-title" data-t="labGroup"></div>
+      <div class="field"><label for="lt"><span>Lab Tasks</span><span class="w" data-t="w5"></span></label>
+        <div class="pair"><input id="lt" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lt_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lt_p"></span></div>
+      <div class="field"><label for="lp"><span>Lab Project</span><span class="w" data-t="w5"></span></label>
+        <div class="pair"><input id="lp" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lp_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lp_p"></span></div>
+      <div class="field"><label for="lt1"><span>Lab Test 1</span><span class="w" data-t="w5"></span></label>
+        <div class="pair"><input id="lt1" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lt1_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lt1_p"></span></div>
+      <div class="field"><label for="lt2"><span>Lab Test 2</span><span class="w" data-t="w5"></span></label>
+        <div class="pair"><input id="lt2" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lt2_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lt2_p"></span></div>
+    </div>
+  </section>
+
+  <div class="total" aria-live="polite">
+    <div><div class="lbl" id="totalLbl"></div><small id="missing"></small></div>
+    <div class="num" id="total">0.00</div>
+  </div>
+
+  <section class="info" data-t="infoBox" aria-label="Term 261 midterm"></section>
+
+  <section class="terms" id="terms"></section>
+
+  <footer>
+    <div data-t="foot1"></div>
+    <div data-t="foot2"></div>
+  </footer>
+</div>
+
+<script>
+const W={hw:5,cw:20,mid:25,fin:30,lt:5,lp:5,lt1:5,lt2:5};
+const LETTERS=["A+","A","B+","B","C+","C","D+","D"];
+
+// [letter, min, max, estimated?] — observed range per term; estimated values filled from average gaps
+const TERMS=[
+ {id:"252",best:true,
+  plan:{ar:"نفس خطة التقييم الحالية: واجبات 5%، كويزات 20%، لاب 20%، ميد 25%، فاينل 30%.",en:"Same assessment plan as now: HW 5%, quizzes 20%, lab 20%, midterm 25%, final 30%."},
+  avg:{ar:"متوسط الميد 64% · الفاينل 73.4%",en:"Avg midterm 64% · final 73.4%"},
+  g:[["A+",89.1,89.1],["A",83.28,88.69],["B+",77.83,81.63],["B",67,75.5],["C+",61,61],["C",57,57],["D+",53.8,53.8,1],["D",50.4,50.4,1]]},
+ {id:"251",
+  plan:{ar:"نفس الأوزان (محاضرة 80%، لاب 20%) مع اختلاف بسيط في تفاصيل اللاب.",en:"Same weights (lecture 80%, lab 20%), slightly different lab breakdown."},
+  avg:{ar:"متوسط الميد 68.97% · الفاينل 60.32%",en:"Avg midterm 68.97% · final 60.32%"},
+  g:[["A+",86.66,86.66],["A",80.98,80.98],["B+",76.2,80.5],["B",65.7,72.73],["C+",57.9,65.18],["C",47.58,47.58],["D+",41.08,41.08,1],["D",34.17,34.17]]},
+ {id:"242",
+  plan:{ar:"نفس الأوزان: واجبات 5%، كويزات 20%، لاب 20%.",en:"Same weights: HW 5%, quizzes 20%, lab 20%."},
+  avg:{ar:"متوسط الميد 62% · الفاينل 63.86%",en:"Avg midterm 62% · final 63.86%"},
+  g:[["A+",85.72,85.72],["A",81.29,84],["B+",75.16,76.47],["B",65.6,74.38],["C+",53.94,62],["C",48,48],["D+",43.6,43.6],["D",40.2,40.2]]},
+ {id:"241",
+  plan:{ar:"نفس الأوزان: واجبات 5%، كويزات 20%، لاب 20%.",en:"Same weights: HW 5%, quizzes 20%, lab 20%."},
+  avg:{ar:"متوسط الميد 62% تقريبًا · الفاينل 68.09%",en:"Avg midterm ~62% · final 68.09%"},
+  g:[["A+",89.125,89.125],["A",83.855,88.8495],["B+",77.65,83.85],["B",70.5,76],["C+",59.71,69],["C",52.11,57.58],["D+",49.79535,49.79535],["D",46.4,46.4,1]]},
+ {id:"232",
+  plan:{ar:"أوزان مختلفة: واجبات 10%، كويزات 10%، لاب 25%، فالمقارنة أقل دقة.",en:"Different weights: HW 10%, quizzes 10%, lab 25% — less reliable comparison."},
+  avg:{ar:"متوسط الميد 64.57% · الفاينل 67.93%",en:"Avg midterm 64.57% · final 67.93%"},
+  g:[["A+",85.55,85.55],["A",81.5,85],["B+",73,80.2],["B",67,71.99],["C+",65.1,65.1],["C",51,57.7],["D+",48.11,48.11],["D",44.71,44.71,1]]}
+];
+
+const T={
+ ar:{
+  title:'حاسبة درجة <span class="code">ICS202</span>',
+  subtitle:"أدخل درجاتك وتطلع لك الدرجة المتوقعة حسب حدود كل ترم سابق.",
+  inputsTitle:"درجاتك — خطة تقييم ترم 261",
+  howTo:"تقدر تعدّل خانة <b>«من»</b> في أي جزء حسب الدرجة الكاملة (مثلًا <b>18 من 20</b>)، والموقع يحسب النسبة بنفسه.",
+  outOfAria:"الدرجة الكاملة", pctOf:p=>`= ${p}% من 100`, badOut:"الدرجة أكبر من الدرجة الكاملة",
+  of100:"من 100", w5:"وزنها 5%", w20:"وزنها 20%", w25:"وزنه 25%", w30:"وزنه 30%",
+  cwLbl:"Class Work (كويزات وأنشطة)",
+  calcFromQuizzes:"احسبها من درجات كويزاتك ←",
+  hideHelper:"إخفاء حاسبة الكويزات",
+  helperTitle:"حاسبة الكويزات والأنشطة",
+  helperHint:"اكتب درجتك في كل كويز أو نشاط ومن كم هو (مثلًا 8 من 10). الموقع يحسب نسبة كل واحد ويعطيك المتوسط من 100.",
+  quiz:"كويز", outOf:"من", addQuiz:"+ أضف كويز أو نشاط", avgLbl:"المتوسط:", useAvg:"حط المتوسط في خانة Class Work",
+  applied:(f,v)=>`تم، صار ${f} = ${v}`, noAvg:"عبّي خانة وحدة على الأقل",
+  calcFromHw:"احسبها من درجات واجباتك ←", hideHw:"إخفاء حاسبة الواجبات",
+  hwTitle:"حاسبة الواجبات",
+  hwHint:"اكتب درجتك في كل واجب ومن كم هو (مثلًا 45 من 50). الموقع يحسب نسبة كل واجب ويعطيك المتوسط من 100.",
+  overRows:n=>`فيه ${n} خانة درجتها أكبر من «من»، وما انحسبت في المتوسط.`,
+  hwItem:"واجب", addHw:"+ أضف واجب", useHw:"حط المتوسط في خانة Homework",
+  mcq:"الاختياري (MCQ)", written:"المكتوب (Written)",
+  capped:m=>`مجموع الاختياري والمكتوب ما يصير أكثر من 100، فأقصى قيمة لهذي الخانة ${m}.`,
+  overCap:"مجموع الدرجات الكاملة للاختياري والمكتوب أكبر من 100.",
+  midTotal:(s,o,p)=>`المجموع ${s} من ${o} = ${p}% من 100`,
+  labGroup:"Lab — وزنه 20%",
+  plannerTitle:"كم أحتاج في الفاينل؟",
+  noFinal:"ما اختبرت الفاينل بعد", targetLbl:"الحرف اللي تبيه:",
+  totalFull:"مجموعك من 100", totalPartial:"مجموعك بدون الفاينل (من 70)",
+  empty:n=>`فيه ${n} خانة فاضية محسوبة صفر`,
+  startHint:"ابدأ بإدخال درجاتك فوق",
+  infoBox:`<h2>متوسط الميد هذا الترم (261): <span class="code">61.66%</span></h2>
+    <p>هذا أقل من الترمات السابقة. إذا جاء متوسط الفاينل قريب منه، غالبًا الحدود بتنزل ودرجتك ممكن تطلع <b>أعلى</b> من المتوقع تحت. وإذا جاء متوسط الفاينل عالي، ممكن تطلع درجتك <b>نفس المتوقع أو أقل</b>.</p>`,
+  badge:"الأقرب للترم الحالي",
+  bestNote:"ترم 252 يستخدم نفس طريقة التقييم المعتمدة في الترم الحالي 261، فنتيجته هي الأقرب لتوقع درجتك.",
+  border:"مجموعك بين حرفين، والحد الفاصل بينهم غير معروف لهذا الترم.",
+  belowD:c=>`مجموعك أقل من حد D (${c}) في هذا الترم، فالمتوقع F.`,
+  need:(p,L)=>`<span class="needline">تحتاج <b>${p}%</b> في الفاينل عشان توصل حد ${L}.</span>`,
+  sure:L=>`${L} مضمون حسب هذا الترم حتى لو جبت صفر في الفاينل.`,
+  close:(g,L)=>`حتى لو جبت الدرجة الكاملة في الفاينل، بتكون أقل من حد ${L} بـ <b>${g}</b> درجة بس. لا تشيل هم، إن شاء الله لو نزل متوسط الدفعة ونزلت الحدود تقدر توصله.`,
+  far:(L,b)=>`حد ${L} بعيد في هذا الترم حتى مع الدرجة الكاملة في الفاينل. أعلى حرف تقدر توصله هو <b>${b}</b>، وإن شاء الله تعوضه في باقي المواد.`,
+  inFinal:"في الفاينل", bestLbl:"أعلى حرف ممكن", over100:"غير ممكن (أكثر من 100%)",
+  estTarget:"حد هذا الحرف مقدّر في هذا الترم.",
+  sureShort:"مضمون",
+  limits:t=>`حدود الحروف في ترم ${t}`, needAll:t=>`المطلوب في الفاينل لكل حرف — ترم ${t}`,
+  colL:"الحرف", colR:"الحد الأدنى", colNeed:"الفاينل المطلوب",
+  term:t=>`ترم ${t}`,
+  foot1:"الحد المعتمد لكل حرف هو أقل درجة معروفة حصلت عليه. إذا وقع مجموعك بين حرفين ما نعرف الفاصل بينهم بالضبط، تطلع النتيجة مثل \"B+ / A\".",
+  foot2:"القيم المعلّمة بـ ★ مقدّرة من متوسط الفروق بين الحروف في الترمات الأخرى. التوقع تقريبي، والحدود الفعلية تتغير كل ترم.",
+  langBtn:"English"
+ },
+ en:{
+  title:'<span class="code">ICS202</span> Grade Calculator',
+  subtitle:"Enter your scores to see your expected letter grade based on each past term's cutoffs.",
+  inputsTitle:"Your scores — Term 261 assessment plan",
+  howTo:"You can change the <b>“out of”</b> box on any item to its full mark (e.g. <b>18 out of 20</b>), and the site works out the percentage.",
+  outOfAria:"Full mark", pctOf:p=>`= ${p}% of 100`, badOut:"Score is higher than the full mark",
+  of100:"/ 100", w5:"weight 5%", w20:"weight 20%", w25:"weight 25%", w30:"weight 30%",
+  cwLbl:"Class Work (quizzes & activities)",
+  calcFromQuizzes:"Calculate it from your quiz scores →",
+  hideHelper:"Hide quiz calculator",
+  helperTitle:"Quizzes & activities calculator",
+  helperHint:"Enter your score on each quiz or activity and what it's out of (e.g. 8 out of 10). The site converts each to a percentage and gives you the average out of 100.",
+  quiz:"Quiz", outOf:"out of", addQuiz:"+ Add quiz or activity", avgLbl:"Average:", useAvg:"Use average for Class Work",
+  applied:(f,v)=>`Done, ${f} = ${v}`, noAvg:"Fill at least one row",
+  calcFromHw:"Calculate it from your homework scores →", hideHw:"Hide homework calculator",
+  hwTitle:"Homework calculator",
+  hwHint:"Enter your score on each assignment and what it's out of (e.g. 45 out of 50). The site converts each to a percentage and gives you the average out of 100.",
+  overRows:n=>`${n} row${n>1?"s have":" has"} a score above its full mark and ${n>1?"were":"was"} left out of the average.`,
+  hwItem:"HW", addHw:"+ Add assignment", useHw:"Use average for Homework",
+  mcq:"Multiple choice (MCQ)", written:"Written",
+  capped:m=>`MCQ and written together can't exceed 100, so this box is capped at ${m}.`,
+  overCap:"MCQ and written full marks add up to more than 100.",
+  midTotal:(s,o,p)=>`Total ${s} out of ${o} = ${p}% of 100`,
+  labGroup:"Lab — weight 20%",
+  plannerTitle:"What do I need on the final?",
+  noFinal:"I haven't taken the final yet", targetLbl:"Target grade:",
+  totalFull:"Your total out of 100", totalPartial:"Your total without the final (out of 70)",
+  empty:n=>`${n} empty box${n>1?"es":""} counted as zero`,
+  startHint:"Start by entering your scores above",
+  infoBox:`<h2>This term's midterm average (261): <span class="code">61.66%</span></h2>
+    <p>That's lower than past terms. If the final average comes out close to it, cutoffs will likely drop and your grade may be <b>higher</b> than predicted below. If the final average is high, your grade may be <b>the same or lower</b>.</p>`,
+  badge:"Closest to current term",
+  bestNote:"Term 252 used the same assessment plan as the current term 261, so its result is the best estimate of your grade.",
+  border:"Your total falls between two grades; the exact cutoff between them is unknown for this term.",
+  belowD:c=>`Your total is below this term's D cutoff (${c}), so the expected grade is F.`,
+  need:(p,L)=>`<span class="needline">You need <b>${p}%</b> on the final to reach the ${L} cutoff.</span>`,
+  sure:L=>`${L} is secured for this term even with a zero on the final.`,
+  close:(g,L)=>`Even with a full mark on the final, you'd be just <b>${g}</b> points short of the ${L} cutoff. Don't worry: if the class average drops and the cutoffs come down, you can still make it.`,
+  far:(L,b)=>`The ${L} cutoff is too far for this term even with a full mark on the final. The highest grade you can reach is <b>${b}</b>, and you can make it up in your other courses.`,
+  inFinal:"on the final", bestLbl:"highest possible", over100:"Not possible (over 100%)",
+  estTarget:"This grade's cutoff is estimated for this term.",
+  sureShort:"Secured",
+  limits:t=>`Grade cutoffs — Term ${t}`, needAll:t=>`Final needed per grade — Term ${t}`,
+  colL:"Grade", colR:"Minimum", colNeed:"Final needed",
+  term:t=>`Term ${t}`,
+  foot1:"Each grade's cutoff is the lowest known score that earned it. If your total falls between two grades whose exact boundary is unknown, the result shows both, e.g. \"B+ / A\".",
+  foot2:"Values marked ★ are estimated from the average gaps between grades in other terms. Predictions are approximate; real cutoffs change every term.",
+  langBtn:"العربية"
+ }
+};
+
+let lang="ar";
+try{const s=localStorage.getItem("ics202lang"); if(s==="en"||s==="ar") lang=s;}catch(e){}
+
+const $=id=>document.getElementById(id);
+const fmt=n=>(Math.round(n*100)/100).toString();
+
+function predict(score,g){
+  for(let i=0;i<g.length;i++){
+    const [L,min,max]=g[i];
+    if(score>=min){
+      if(i>0 && score>max && score<g[i-1][1]) return {text:`${L} / ${g[i-1][0]}`,border:true};
+      return {text:L};
+    }
+  }
+  return {text:"F",below:true};
+}
+
+function readPart(k){
+  const el=$(k), oe=$(k+"_o");
+  const v=el.value.trim(), ov=oe.value.trim();
+  const o=ov===""?100:parseFloat(ov);
+  const badO=isNaN(o)||o<=0;
+  oe.classList.toggle("bad",badO);
+  if(v===""){el.classList.remove("bad");return {empty:true,s:0,o,bad:badO}}
+  const n=parseFloat(v), over=!badO&&n>o, bad=isNaN(n)||n<0||over;
+  el.classList.toggle("bad",bad);
+  return {s:n,o,bad:bad||badO,over};
+}
+const SPLIT={mid:["midM","midW"],fin:["finM","finW"]};
+function readSplit(k){
+  const [m,w]=SPLIT[k], a=readPart(m), b=readPart(w), pe=$(k+"_p"), t=T[lang];
+  if(a.o+b.o>100){$(m+"_o").classList.add("bad");$(w+"_o").classList.add("bad");pe.textContent=t.overCap;return null}
+  if(a.empty&&b.empty){pe.textContent="";return null}
+  if(a.bad||b.bad){pe.textContent=(a.over||b.over)?t.badOut:"";return null}
+  const pct=(a.s+b.s)/(a.o+b.o)*100;
+  pe.textContent=t.midTotal(fmt(a.s+b.s),fmt(a.o+b.o),fmt(pct));
+  return pct;
+}
+function isEmpty(k){return SPLIT[k]?SPLIT[k].every(x=>$(x).value.trim()===""):$(k).value.trim()===""}
+function readVal(k){
+  if(SPLIT[k]) return readSplit(k);
+  const p=readPart(k), pe=$(k+"_p"), t=T[lang];
+  if(p.empty){pe.textContent="";return null}
+  if(p.bad){pe.textContent=p.over?t.badOut:"";return null}
+  const pct=p.s/p.o*100;
+  pe.textContent=p.o===100?"":t.pctOf(fmt(pct));
+  return pct;
+}
+
+/* ---------- averaging helpers (homework, quizzes) ---------- */
+const HELPERS={
+  hw:{items:[{s:"",o:"10"},{s:"",o:"10"},{s:"",o:"10"}],name:"Homework",
+      k:{show:"calcFromHw",hide:"hideHw",title:"hwTitle",hint:"hwHint",item:"hwItem",add:"addHw",use:"useHw"}},
+  cw:{items:[{s:"",o:"10"},{s:"",o:"10"},{s:"",o:"10"}],name:"Class Work",
+      k:{show:"calcFromQuizzes",hide:"hideHelper",title:"helperTitle",hint:"helperHint",item:"quiz",add:"addQuiz",use:"useAvg"}}
+};
+function helperAvg(id){
+  const p=HELPERS[id].items.map(q=>{const s=parseFloat(q.s),o=parseFloat(q.o);return (isNaN(s)||isNaN(o)||o<=0||s<0||s>o)?null:s/o*100}).filter(x=>x!==null);
+  return p.length?p.reduce((a,b)=>a+b,0)/p.length:null;
+}
+function updHelperAvg(id){
+  const H=HELPERS[id], box=$("helper_"+id); let over=0;
+  H.items.forEach((q,i)=>{
+    const s=parseFloat(q.s),o=parseFloat(q.o), bad=!isNaN(s)&&!isNaN(o)&&s>o;
+    if(bad) over++;
+    const el=$(`${id}_s${i}`); if(el) el.classList.toggle("bad",bad);
+  });
+  const a=helperAvg(id);
+  box.querySelector("[data-avg]").textContent=a===null?"—":`${fmt(a)} / 100`;
+  box.querySelector(".toast").textContent=over?T[lang].overRows(over):"";
+}
+function renderRows(id){
+  const H=HELPERS[id], t=T[lang], box=$("helper_"+id).querySelector(".qrows"); box.innerHTML="";
+  H.items.forEach((q,i)=>{
+    const lbl=`${t[H.k.item]} ${i+1}`;
+    const row=document.createElement("div"); row.className="qrow";
+    row.innerHTML=`<span class="qn">${lbl}</span>
+      <input type="number" id="${id}_s${i}" inputmode="decimal" min="0" step="any" value="${q.s}" aria-label="${lbl}">
+      <span class="of">${t.outOf}</span>
+      <input type="number" id="${id}_q${i}" inputmode="decimal" min="0" step="any" value="${q.o}" aria-label="${lbl} ${t.outOf}">
+      <button class="xbtn" type="button" aria-label="remove">×</button>`;
+    row.querySelector(`#${id}_s${i}`).addEventListener("input",e=>{q.s=e.target.value;updHelperAvg(id)});
+    row.querySelector(`#${id}_q${i}`).addEventListener("input",e=>{q.o=e.target.value;updHelperAvg(id)});
+    row.querySelector(".xbtn").addEventListener("click",()=>{H.items.splice(i,1);if(!H.items.length)H.items.push({s:"",o:"10"});renderRows(id)});
+    box.appendChild(row);
+  });
+  updHelperAvg(id);
+}
+function buildHelper(id){
+  const H=HELPERS[id], t=T[lang], box=$("helper_"+id);
+  box.innerHTML=`<h3>${t[H.k.title]}</h3><p>${t[H.k.hint]}</p><div class="qrows"></div>
+    <div class="hrow"><button class="btn" type="button" data-act="add">${t[H.k.add]}</button>
+      <div class="qavg"><span>${t.avgLbl}</span> <span data-avg>—</span></div></div>
+    <div class="hrow"><button class="btn primary" type="button" data-act="use">${t[H.k.use]}</button>
+      <span class="toast" aria-live="polite"></span></div>`;
+  box.querySelector('[data-act="add"]').addEventListener("click",()=>{
+    const last=H.items[H.items.length-1]; H.items.push({s:"",o:last?last.o:"10"}); renderRows(id);
+    $(`${id}_s${H.items.length-1}`).focus();
+  });
+  box.querySelector('[data-act="use"]').addEventListener("click",()=>{
+    const a=helperAvg(id), tt=T[lang], toast=box.querySelector(".toast");
+    if(toast.textContent&&H.items.some(q=>parseFloat(q.s)>parseFloat(q.o))){return}
+    if(a===null){toast.textContent=tt.noAvg;return}
+    $(id).value=fmt(a); $(id+"_o").value="100"; toast.textContent=tt.applied(H.name,fmt(a)); render();
+  });
+  renderRows(id);
+  $("toggle_"+id).textContent=box.hidden?t[H.k.show]:t[H.k.hide];
+}
+Object.keys(HELPERS).forEach(id=>{
+  $("toggle_"+id).addEventListener("click",()=>{
+    const box=$("helper_"+id), H=HELPERS[id]; box.hidden=!box.hidden;
+    $("toggle_"+id).setAttribute("aria-expanded",String(!box.hidden));
+    $("toggle_"+id).textContent=box.hidden?T[lang][H.k.show]:T[lang][H.k.hide];
+  });
+});
+
+/* ---------- main ---------- */
+function render(){
+  const t=T[lang], noFinal=$("noFinal").checked, target=$("target").value;
+  $("targetBox").hidden=!noFinal;
+  ["finM","finM_o","finW","finW_o"].forEach(x=>{$(x).disabled=noFinal; if(noFinal) $(x).classList.remove("bad")});
+  if(noFinal) $("fin_p").textContent="";
+  let total=0,missing=0;
+  for(const k in W){
+    if(k==="fin"&&noFinal) continue;
+    const v=readVal(k);
+    if(v===null){ if(isEmpty(k)) missing++; continue }
+    total+=v/100*W[k];
+  }
+  $("totalLbl").textContent=noFinal?t.totalPartial:t.totalFull;
+  $("total").innerHTML=noFinal?`${total.toFixed(2)} <small>/ 70</small>`:total.toFixed(2);
+  const nothing=Object.keys(W).filter(k=>!(k==="fin"&&noFinal)).every(isEmpty);
+  $("missing").textContent=nothing?t.startHint:(missing?t.empty(missing):"");
+
+  const box=$("terms"); box.innerHTML="";
+  for(const tm of TERMS){
+    const card=document.createElement("article");
+    card.className="term"+(tm.best?" best":"");
+    let gradeHtml="", gradeCls="", extra="";
+
+    if(nothing){gradeHtml="—";}
+    else if(noFinal){
+      const row=tm.g.find(r=>r[0]===target);
+      const need=(row[1]-total)/W.fin*100;
+      if(need<=0){gradeHtml=t.sureShort;gradeCls="need yes";extra=t.sure(target)}
+      else if(need>100){
+        const gap=row[1]-(total+W.fin);            // points short even with a full final
+        if(gap<=2){gradeHtml=`100%<small>${t.inFinal}</small>`;gradeCls="need close";extra=t.close(fmt(gap),target)}
+        else{
+          const best=(tm.g.find(r=>total+W.fin>=r[1])||["F"])[0];
+          gradeHtml=`${best}<small>${t.bestLbl}</small>`;gradeCls="need";extra=t.far(target,best);
+        }
+      }
+      else{gradeHtml=`${fmt(need)}%<small>${t.inFinal}</small>`;gradeCls="need";extra=t.need(fmt(need),target)}
+      if(row[3]) extra+=` <span class="est">★ ${t.estTarget}</span>`;
+    }else{
+      const r=predict(total,tm.g);
+      gradeHtml=r.text; gradeCls=r.text.length>3?"small":"";
+      if(r.below) extra=t.belowD(fmt(tm.g[tm.g.length-1][1]));
+      else if(r.border) extra=t.border;
+    }
+
+    const rows=tm.g.map(([L,a,b,e])=>{
+      const range=e?`<span class="est">★ ${fmt(a)}</span>`:(a===b?fmt(a):`${fmt(a)} – ${fmt(b)}`);
+      if(noFinal){
+        const n=(a-total)/W.fin*100;
+        const nt=n<=0?t.sureShort:n>100?t.over100:`${fmt(n)}%`;
+        return `<tr><td>${L}</td><td>${e?`<span class="est">★ ${fmt(a)}</span>`:fmt(a)}</td><td>${nt}</td></tr>`;
+      }
+      return `<tr><td>${L}</td><td>${range}</td></tr>`;
+    }).join("");
+    const head=noFinal?`<tr><th>${t.colL}</th><th>${t.colR}</th><th>${t.colNeed}</th></tr>`:`<tr><th>${t.colL}</th><th>${t.colR}</th></tr>`;
+
+    card.innerHTML=`
+      <div class="name">${t.term(tm.id)}${tm.best?`<span class="badge">${t.badge}</span>`:""}</div>
+      <div class="meta">${tm.avg[lang]}</div>
+      <div class="grade ${gradeCls}">${gradeHtml}</div>
+      ${tm.best?"":`<div class="meta full">${tm.plan[lang]}</div>`}
+      ${extra?`<div class="warn full">${extra}</div>`:""}
+      <details><summary>${noFinal?t.needAll(tm.id):t.limits(tm.id)}</summary><div class="tblwrap"><table>${head}${rows}</table></div></details>`;
+    box.appendChild(card);
+  }
+}
+
+function applyLang(){
+  const t=T[lang], app=$("app");
+  app.dir=lang==="ar"?"rtl":"ltr"; app.lang=lang;
+  document.documentElement.lang=lang;
+  document.title=lang==="ar"?"حاسبة ICS202":"ICS202 Grade Calculator";
+  document.querySelectorAll("[data-t]").forEach(el=>{const v=t[el.dataset.t]; if(typeof v==="string") el.innerHTML=v;});
+  document.querySelectorAll("[data-al]").forEach(el=>el.setAttribute("aria-label",t[el.dataset.al]));
+  $("langLbl").textContent=t.langBtn;
+  Object.keys(HELPERS).forEach(buildHelper);
+  render();
+}
+$("langBtn").addEventListener("click",()=>{
+  lang=lang==="ar"?"en":"ar";
+  try{localStorage.setItem("ics202lang",lang)}catch(e){}
+  applyLang();
+});
+
+const sel=$("target");
+LETTERS.forEach(L=>{const o=document.createElement("option");o.value=L;o.textContent=L;if(L==="A")o.selected=true;sel.appendChild(o)});
+sel.addEventListener("change",render);
+$("noFinal").addEventListener("change",render);
+Object.entries(SPLIT).forEach(([k,pair])=>{
+  pair.forEach((x,i)=>{
+    const other=pair[1-i], el=$(x+"_o");
+    const cap=()=>{const ov=parseFloat($(other+"_o").value);return 100-(isNaN(ov)?0:ov)};
+    el.max=cap();
+    el.addEventListener("input",()=>{
+      const c=cap(), v=parseFloat(el.value);
+      if(!isNaN(v)&&v>c){el.value=c;$(k+"_n").textContent=T[lang].capped(c)}
+      else $(k+"_n").textContent="";
+      $(other+"_o").max=100-(parseFloat(el.value)||0);
+    });
+  });
+});
+["hw","cw","midM","midW","finM","finW","lt","lp","lt1","lt2"].forEach(k=>{$(k).addEventListener("input",render);$(k+"_o").addEventListener("input",render)});
+applyLang();
+</script>
+
+</body>
+</html>
