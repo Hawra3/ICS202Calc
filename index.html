@@ -40,6 +40,8 @@ header p{margin:4px 0 0;color:var(--muted)}
 .code{font-family:var(--font-num);color:var(--accent)}
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.reset{font:500 .85rem var(--font-body);background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;min-height:38px;padding:0 12px;cursor:pointer}
 .panel h2{font-family:var(--font-display);font-size:1rem;margin:0;font-weight:600}
 .hint{font-size:.88rem;color:var(--fg);background:var(--accent-soft);border-radius:8px;padding:8px 12px;margin:0}
 .hint b{font-family:var(--font-num)}
@@ -160,30 +162,33 @@ footer{font-size:.8rem;color:var(--muted);display:grid;gap:4px}
   </header>
 
   <section class="panel">
-    <h2 data-t="inputsTitle"></h2>
+    <div class="ptop"><h2 data-t="inputsTitle"></h2><button class="reset" id="resetBtn" type="button" data-t="reset"></button></div>
     <p class="hint" data-t="howTo"></p>
     <div class="grid">
       <div class="field"><label for="hw"><span>Homework</span><span class="w" data-t="w5"></span></label>
-        <div class="pair"><input id="hw" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="hw_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="hw_p"></span>
+        <div class="pair"><input id="hw" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="hw_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="5" data-al="outOfAria"></div><span class="pct" id="hw_p"></span>
         <button class="linkbtn" type="button" id="toggle_hw" aria-controls="helper_hw" aria-expanded="false"></button></div>
       <div class="field"><label for="cw"><span data-t="cwLbl"></span><span class="w" data-t="w20"></span></label>
-        <div class="pair"><input id="cw" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="cw_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="cw_p"></span>
+        <div class="pair"><input id="cw" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="cw_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="20" data-al="outOfAria"></div><span class="pct" id="cw_p"></span>
         <button class="linkbtn" type="button" id="toggle_cw" aria-controls="helper_cw" aria-expanded="false"></button></div>
 
       <div class="helper" id="helper_hw" hidden></div>
       <div class="helper" id="helper_cw" hidden></div>
 
-      <div class="field span"><label for="midM"><span>Midterm</span><span class="w" data-t="w25"></span></label>
-        <div class="parts">
+      <div class="field span"><label for="midS"><span>Midterm</span><span class="w" data-t="w25"></span></label>
+        <div class="pair" id="mid_single"><input id="midS" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="midS_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div>
+        <div class="parts" id="mid_parts" hidden>
           <div class="part"><span class="plbl" data-t="mcq"></span>
             <div class="pair"><input id="midM" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="midM_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="75" data-al="outOfAria"></div></div>
           <div class="part"><span class="plbl" data-t="written"></span>
             <div class="pair"><input id="midW" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="midW_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="25" data-al="outOfAria"></div></div>
         </div>
         <span class="pct" id="mid_p"></span>
-        <span class="pct capnote" id="mid_n" aria-live="polite"></span></div>
-      <div class="field span"><label for="finM"><span>Final</span><span class="w" data-t="w30"></span></label>
-        <div class="parts">
+        <span class="pct capnote" id="mid_n" aria-live="polite"></span>
+        <button class="linkbtn" type="button" id="split_mid" aria-controls="mid_parts" aria-expanded="false"></button></div>
+      <div class="field span"><label for="finS"><span>Final</span><span class="w" data-t="w30"></span></label>
+        <div class="pair" id="fin_single"><input id="finS" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="finS_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="40" data-al="outOfAria"></div>
+        <div class="parts" id="fin_parts" hidden>
           <div class="part"><span class="plbl" data-t="mcq"></span>
             <div class="pair"><input id="finM" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="finM_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="75" data-al="outOfAria"></div></div>
           <div class="part"><span class="plbl" data-t="written"></span>
@@ -191,6 +196,7 @@ footer{font-size:.8rem;color:var(--muted);display:grid;gap:4px}
         </div>
         <span class="pct" id="fin_p"></span>
         <span class="pct capnote" id="fin_n" aria-live="polite"></span>
+        <button class="linkbtn" type="button" id="split_fin" aria-controls="fin_parts" aria-expanded="false"></button>
         <div class="planner">
           <label class="check"><input type="checkbox" id="noFinal"><span data-t="noFinal"></span></label>
           <div class="target" id="targetBox" hidden><label for="target" data-t="targetLbl"></label>
@@ -198,14 +204,17 @@ footer{font-size:.8rem;color:var(--muted);display:grid;gap:4px}
         </div></div>
 
       <div class="group-title" data-t="labGroup"></div>
-      <div class="field"><label for="lt"><span>Lab Tasks</span><span class="w" data-t="w5"></span></label>
+      <div class="field" id="lab_single"><label for="lab"><span>Lab Work</span><span class="w" data-t="w20"></span></label>
+        <div class="pair"><input id="lab" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lab_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="20" data-al="outOfAria"></div><span class="pct" id="lab_p"></span></div>
+      <div class="field labpart" hidden><label for="lt"><span>Lab Tasks</span><span class="w" data-t="w5"></span></label>
         <div class="pair"><input id="lt" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lt_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lt_p"></span></div>
-      <div class="field"><label for="lp"><span>Lab Project</span><span class="w" data-t="w5"></span></label>
+      <div class="field labpart" hidden><label for="lp"><span>Lab Project</span><span class="w" data-t="w5"></span></label>
         <div class="pair"><input id="lp" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lp_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lp_p"></span></div>
-      <div class="field"><label for="lt1"><span>Lab Test 1</span><span class="w" data-t="w5"></span></label>
+      <div class="field labpart" hidden><label for="lt1"><span>Lab Test 1</span><span class="w" data-t="w5"></span></label>
         <div class="pair"><input id="lt1" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lt1_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lt1_p"></span></div>
-      <div class="field"><label for="lt2"><span>Lab Test 2</span><span class="w" data-t="w5"></span></label>
+      <div class="field labpart" hidden><label for="lt2"><span>Lab Test 2</span><span class="w" data-t="w5"></span></label>
         <div class="pair"><input id="lt2" type="number" inputmode="decimal" min="0" step="any" value=""><span class="of" data-t="outOf"></span><input id="lt2_o" class="outof" type="number" inputmode="decimal" min="0" step="any" value="100" data-al="outOfAria"></div><span class="pct" id="lt2_p"></span></div>
+      <div class="field span"><button class="linkbtn" type="button" id="split_lab"></button></div>
     </div>
   </section>
 
@@ -226,7 +235,9 @@ footer{font-size:.8rem;color:var(--muted);display:grid;gap:4px}
 </div>
 
 <script>
-const W={hw:5,cw:20,mid:25,fin:30,lt:5,lp:5,lt1:5,lt2:5};
+const W={hw:5,cw:20,mid:25,fin:30,lab:20,lt:5,lp:5,lt1:5,lt2:5};
+let labSplit=false;
+const keys=()=>["hw","cw","mid","fin",...(labSplit?["lt","lp","lt1","lt2"]:["lab"])];
 const LETTERS=["A+","A","B+","B","C+","C","D+","D"];
 
 // [letter, min, max, estimated?] — observed range per term; estimated values filled from average gaps
@@ -257,6 +268,7 @@ const T={
  ar:{
   title:'حاسبة درجة <span class="code">ICS202</span>',
   subtitle:"أدخل درجاتك وتطلع لك الدرجة المتوقعة حسب حدود كل ترم سابق.",
+  reset:"مسح الكل", resetSure:"متأكد؟ اضغط مرة ثانية",
   inputsTitle:"درجاتك — خطة تقييم ترم 261",
   howTo:"تقدر تعدّل خانة <b>«من»</b> في أي جزء حسب الدرجة الكاملة (مثلًا <b>18 من 20</b>)، والموقع يحسب النسبة بنفسه.",
   outOfAria:"الدرجة الكاملة", pctOf:p=>`= ${p}% من 100`, badOut:"الدرجة أكبر من الدرجة الكاملة",
@@ -276,6 +288,8 @@ const T={
   mcq:"الاختياري (MCQ)", written:"المكتوب (Written)",
   capped:m=>`مجموع الاختياري والمكتوب ما يصير أكثر من 100، فأقصى قيمة لهذي الخانة ${m}.`,
   overCap:"مجموع الدرجات الكاملة للاختياري والمكتوب أكبر من 100.",
+  splitLab:"قسّمها (مهام، مشروع، اختبارين) ←",
+  splitBtn:"قسّمها اختياري ومكتوب ←", joinBtn:"رجّعها درجة وحدة",
   midTotal:(s,o,p)=>`المجموع ${s} من ${o} = ${p}% من 100`,
   labGroup:"Lab — وزنه 20%",
   plannerTitle:"كم أحتاج في الفاينل؟",
@@ -306,6 +320,7 @@ const T={
  en:{
   title:'<span class="code">ICS202</span> Grade Calculator',
   subtitle:"Enter your scores to see your expected letter grade based on each past term's cutoffs.",
+  reset:"Clear all", resetSure:"Sure? Tap again",
   inputsTitle:"Your scores — Term 261 assessment plan",
   howTo:"You can change the <b>“out of”</b> box on any item to its full mark (e.g. <b>18 out of 20</b>), and the site works out the percentage.",
   outOfAria:"Full mark", pctOf:p=>`= ${p}% of 100`, badOut:"Score is higher than the full mark",
@@ -325,6 +340,8 @@ const T={
   mcq:"Multiple choice (MCQ)", written:"Written",
   capped:m=>`MCQ and written together can't exceed 100, so this box is capped at ${m}.`,
   overCap:"MCQ and written full marks add up to more than 100.",
+  splitLab:"Split it (tasks, project, two tests) →",
+  splitBtn:"Split into MCQ and written →", joinBtn:"Back to one score",
   midTotal:(s,o,p)=>`Total ${s} out of ${o} = ${p}% of 100`,
   labGroup:"Lab — weight 20%",
   plannerTitle:"What do I need on the final?",
@@ -383,6 +400,7 @@ function readPart(k){
   return {s:n,o,bad:bad||badO,over};
 }
 const SPLIT={mid:["midM","midW"],fin:["finM","finW"]};
+const splitOn={mid:false,fin:false};
 function readSplit(k){
   const [m,w]=SPLIT[k], a=readPart(m), b=readPart(w), pe=$(k+"_p"), t=T[lang];
   if(a.o+b.o>100){$(m+"_o").classList.add("bad");$(w+"_o").classList.add("bad");pe.textContent=t.overCap;return null}
@@ -392,9 +410,15 @@ function readSplit(k){
   pe.textContent=t.midTotal(fmt(a.s+b.s),fmt(a.o+b.o),fmt(pct));
   return pct;
 }
-function isEmpty(k){return SPLIT[k]?SPLIT[k].every(x=>$(x).value.trim()===""):$(k).value.trim()===""}
+function isEmpty(k){return SPLIT[k]?(splitOn[k]?SPLIT[k].every(x=>$(x).value.trim()===""):$(k+"S").value.trim()===""):$(k).value.trim()===""}
 function readVal(k){
-  if(SPLIT[k]) return readSplit(k);
+  if(SPLIT[k]){
+    if(splitOn[k]) return readSplit(k);
+    const q=readPart(k+"S"), pe=$(k+"_p"), t=T[lang];
+    if(q.empty){pe.textContent="";return null}
+    if(q.bad){pe.textContent=q.over?t.badOut:"";return null}
+    const pct=q.s/q.o*100; pe.textContent=q.o===100?"":t.pctOf(fmt(pct)); return pct;
+  }
   const p=readPart(k), pe=$(k+"_p"), t=T[lang];
   if(p.empty){pe.textContent="";return null}
   if(p.bad){pe.textContent=p.over?t.badOut:"";return null}
@@ -474,10 +498,13 @@ Object.keys(HELPERS).forEach(id=>{
 function render(){
   const t=T[lang], noFinal=$("noFinal").checked, target=$("target").value;
   $("targetBox").hidden=!noFinal;
-  ["finM","finM_o","finW","finW_o"].forEach(x=>{$(x).disabled=noFinal; if(noFinal) $(x).classList.remove("bad")});
+  ["finM","finM_o","finW","finW_o","finS","finS_o","split_fin"].forEach(x=>{$(x).disabled=noFinal; if(noFinal) $(x).classList.remove("bad")});
+  $("lab_single").hidden=labSplit; document.querySelectorAll(".labpart").forEach(el=>el.hidden=!labSplit);
+  $("split_lab").textContent=labSplit?t.joinBtn:t.splitLab;
+  ["mid","fin"].forEach(k=>{$(k+"_single").hidden=splitOn[k];$(k+"_parts").hidden=!splitOn[k];$("split_"+k).textContent=splitOn[k]?t.joinBtn:t.splitBtn;$("split_"+k).setAttribute("aria-expanded",String(splitOn[k]))});
   if(noFinal) $("fin_p").textContent="";
   let total=0,missing=0;
-  for(const k in W){
+  for(const k of keys()){
     if(k==="fin"&&noFinal) continue;
     const v=readVal(k);
     if(v===null){ if(isEmpty(k)) missing++; continue }
@@ -485,7 +512,7 @@ function render(){
   }
   $("totalLbl").textContent=noFinal?t.totalPartial:t.totalFull;
   $("total").innerHTML=noFinal?`${total.toFixed(2)} <small>/ 70</small>`:total.toFixed(2);
-  const nothing=Object.keys(W).filter(k=>!(k==="fin"&&noFinal)).every(isEmpty);
+  const nothing=keys().filter(k=>!(k==="fin"&&noFinal)).every(isEmpty);
   $("missing").textContent=nothing?t.startHint:(missing?t.empty(missing):"");
 
   const box=$("terms"); box.innerHTML="";
@@ -572,8 +599,39 @@ Object.entries(SPLIT).forEach(([k,pair])=>{
     });
   });
 });
-["hw","cw","midM","midW","finM","finW","lt","lp","lt1","lt2"].forEach(k=>{$(k).addEventListener("input",render);$(k+"_o").addEventListener("input",render)});
+["hw","cw","midM","midW","finM","finW","midS","finS","lab","lt","lp","lt1","lt2"].forEach(k=>{$(k).addEventListener("input",render);$(k+"_o").addEventListener("input",render)});
+$("split_lab").addEventListener("click",()=>{labSplit=!labSplit;render()});
+["mid","fin"].forEach(k=>$("split_"+k).addEventListener("click",()=>{splitOn[k]=!splitOn[k];if(!splitOn[k])$(k+"_n").textContent="";render()}));
+/* ---------- remember what the student entered ---------- */
+const KEY="ics202state";
+const fieldIds=()=>[...document.querySelectorAll(".panel input[id], .panel select[id]")].map(el=>el.id);
+const DEFAULTS=Object.fromEntries(fieldIds().map(id=>{const el=$(id);return [id,el.type==="checkbox"?el.checked:el.value]}));
+const HDEF=JSON.stringify(Object.fromEntries(Object.entries(HELPERS).map(([k,h])=>[k,h.items])));
+function saveState(){
+  try{
+    const vals=Object.fromEntries(fieldIds().map(id=>{const el=$(id);return [id,el.type==="checkbox"?el.checked:el.value]}));
+    const helpers=Object.fromEntries(Object.entries(HELPERS).map(([k,h])=>[k,h.items]));
+    localStorage.setItem(KEY,JSON.stringify({vals,splitOn,labSplit,helpers}));
+  }catch(e){}
+}
+function loadState(d){
+  Object.entries(d.vals||{}).forEach(([id,v])=>{const el=$(id);if(!el)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v});
+  if(d.splitOn)Object.assign(splitOn,d.splitOn);
+  labSplit=!!d.labSplit;
+  Object.entries(d.helpers||{}).forEach(([k,items])=>{if(HELPERS[k]&&Array.isArray(items)&&items.length)HELPERS[k].items=items});
+}
 applyLang();
+try{const raw=localStorage.getItem(KEY);if(raw){loadState(JSON.parse(raw));applyLang()}}catch(e){}
+["input","change","click"].forEach(ev=>document.addEventListener(ev,()=>setTimeout(saveState,0)));
+let armed=false;
+$("resetBtn").addEventListener("click",()=>{
+  const b=$("resetBtn");
+  if(!armed){armed=true;b.textContent=T[lang].resetSure;setTimeout(()=>{armed=false;b.textContent=T[lang].reset},4000);return}
+  armed=false;
+  loadState({vals:DEFAULTS,splitOn:{mid:false,fin:false},labSplit:false,helpers:JSON.parse(HDEF)});
+  setTimeout(()=>{try{localStorage.removeItem(KEY)}catch(e){}},5);
+  applyLang();
+});
 </script>
 
 </body>
